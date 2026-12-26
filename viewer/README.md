@@ -13,6 +13,19 @@ This viewer turns each lesson's breadboard circuit into a **drag-and-drop puzzle
 - Reset a lesson to try again, or share a direct link to it
 - Switch between all 4 lessons instantly, on desktop or phone
 
+### Positioning — what this is and isn't
+
+This is **not** a circuit simulator and doesn't try to be one. Tools like
+Wokwi and Tinkercad Circuits already run real Arduino code against a
+simulated circuit, and Tinkercad in particular already highlights breadboard
+connectivity on hover — this viewer doesn't claim to have invented that.
+
+What it's for instead: the physical/spatial step that comes *before* either
+of those — a zero-setup, no-account warm-up for someone who hasn't touched a
+breadboard yet, built as a graded puzzle (right/wrong per piece) rather than
+an open-ended sandbox. Use it for ten minutes, then go write code in Wokwi or
+Tinkercad, or wire up the real hardware.
+
 ## Features
 
 ### Current (v5.0 - Breadboard Literacy)
