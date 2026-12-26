@@ -497,7 +497,54 @@ function updateValidationUI() {
                 ${wrongOrientation > 0 ? `<div class="orientation-note">🔶 Right spot, wrong way around — click it to flip</div>` : ''}
             </div>
         `;
+
+        if (allCorrect && !completedLessons.has(currentLesson)) {
+            completedLessons.add(currentLesson);
+            saveProgress();
+        }
     }
+
+    updateProgressUI();
+}
+
+// Per-browser lesson completion, persisted in localStorage. No account or
+// backend involved -- progress lives only on this device, which matches the
+// no-sign-up positioning.
+const PROGRESS_KEY = 'tinkerdeck-progress';
+
+function loadProgress() {
+    try {
+        const raw = localStorage.getItem(PROGRESS_KEY);
+        return raw ? new Set(JSON.parse(raw)) : new Set();
+    } catch (e) {
+        return new Set();
+    }
+}
+
+function saveProgress() {
+    try {
+        localStorage.setItem(PROGRESS_KEY, JSON.stringify([...completedLessons]));
+    } catch (e) {
+        // localStorage unavailable (private browsing, blocked storage) -- progress just won't persist
+    }
+}
+
+let completedLessons = loadProgress();
+
+function updateProgressUI() {
+    const total = Object.keys(lessons).length;
+    const summary = document.getElementById('progress-summary');
+    if (summary) {
+        summary.innerHTML = `<strong>${completedLessons.size}/${total}</strong> lessons complete`;
+    }
+
+    document.querySelectorAll('.lesson-nav button').forEach((btn, idx) => {
+        const lessonNum = idx + 1;
+        const isDone = completedLessons.has(lessonNum);
+        btn.classList.toggle('completed', isDone);
+        const label = lessons[lessonNum].title;
+        btn.innerHTML = isDone ? `<span class="check">✓</span>${label}` : label;
+    });
 }
 
 // Draw wires between components

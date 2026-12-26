@@ -48,6 +48,7 @@ Tinkercad, or wire up the real hardware.
 - ✅ **Breadboard electrical model** - power rails and terminal-strip columns, with hover highlighting showing which holes are the same connection (Phase 5)
 - ✅ **Component polarity** - LEDs have a real long-leg/short-leg visual cue, a required orientation, and click-to-flip (Phase 5)
 - ✅ **Tighter placement tolerance** - requires the exact hole, not just the neighborhood (Phase 5)
+- ✅ **Lesson progress tracking** - completed lessons get a checkmark in the nav and a "N/4 complete" summary, saved to this browser's `localStorage` (no account) (Phase 5)
 
 ### Planned (v6.0 - Advanced)
 - 🔲 Connection point snapping (snap to connection points when nearby)
