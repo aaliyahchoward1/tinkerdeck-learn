@@ -60,17 +60,38 @@ let draggingOffset = new THREE.Vector3();
 let draggingStartY = 0;
 const dragPoint = new THREE.Vector3();
 
-// Disable orbit controls while dragging
-canvas.addEventListener('mousedown', (event) => {
-    // Only drag with left mouse button
-    if (event.button !== 0) return;
+// Ambient auto-rotate stops the first time the user touches the view at
+// all (orbit or drag) — fighting a constantly-spinning camera while also
+// trying to manually orbit or place a part is the main reason mobile users
+// find the view hard to control.
+function stopAutoRotateOnInteraction() {
+    if (controls.autoRotate) {
+        controls.autoRotate = false;
+        const btn = document.getElementById('autorotate-toggle');
+        if (btn) btn.classList.remove('active');
+    }
+}
 
-    // Calculate mouse position in normalized device coordinates
+function toggleAutoRotate() {
+    controls.autoRotate = !controls.autoRotate;
+    const btn = document.getElementById('autorotate-toggle');
+    if (btn) btn.classList.toggle('active', controls.autoRotate);
+}
+
+// Track whether the pointer moved enough to count as a drag vs. a click/tap
+let mouseDownPos = null;
+
+// Shared pointer-down logic for both mouse and touch: disables orbit
+// controls and grabs a component if the pointer landed on one, otherwise
+// leaves orbit controls alone so OrbitControls handles the gesture itself.
+function dragPointerDown(clientX, clientY) {
+    stopAutoRotateOnInteraction();
+    mouseDownPos = { x: clientX, y: clientY };
+
     const rect = canvas.getBoundingClientRect();
-    mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-    mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    mouse.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
 
-    // Cast ray and find intersected objects
     raycaster.setFromCamera(mouse, camera);
 
     // Only check draggable objects (components, not breadboard/arduino base)
@@ -105,14 +126,14 @@ canvas.addEventListener('mousedown', (event) => {
             }
         }
     }
-});
+}
 
-canvas.addEventListener('mousemove', (event) => {
+function dragPointerMove(clientX, clientY) {
     if (!draggingObject) return;
 
     const rect = canvas.getBoundingClientRect();
-    mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-    mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    mouse.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
 
     raycaster.setFromCamera(mouse, camera);
     raycaster.ray.intersectPlane(draggingPlane, dragPoint);
@@ -127,35 +148,61 @@ canvas.addEventListener('mousemove', (event) => {
     );
 
     draggingObject.position.copy(snapped);
-});
+}
 
-// Track whether the pointer moved enough to count as a drag vs. a click
-let mouseDownPos = null;
-canvas.addEventListener('mousedown', (event) => {
-    mouseDownPos = { x: event.clientX, y: event.clientY };
-});
+function dragPointerUp(clientX, clientY) {
+    if (!draggingObject) return;
 
-canvas.addEventListener('mouseup', (event) => {
-    if (draggingObject) {
-        const wasClick = mouseDownPos &&
-            Math.abs(event.clientX - mouseDownPos.x) < 4 &&
-            Math.abs(event.clientY - mouseDownPos.y) < 4;
+    const wasClick = mouseDownPos &&
+        Math.abs(clientX - mouseDownPos.x) < 4 &&
+        Math.abs(clientY - mouseDownPos.y) < 4;
 
-        controls.enableRotate = true;
+    controls.enableRotate = true;
 
-        // Restore scale
-        if (draggingObject.userData.originalScale) {
-            draggingObject.scale.copy(draggingObject.userData.originalScale);
-        }
-
-        // A click (no drag movement) on a polarized part flips it 180°
-        if (wasClick && draggingObject.userData.requiresOrientation) {
-            draggingObject.rotation.y += Math.PI;
-        }
-
-        validatePositions();
-        draggingObject = null;
+    // Restore scale
+    if (draggingObject.userData.originalScale) {
+        draggingObject.scale.copy(draggingObject.userData.originalScale);
     }
+
+    // A click/tap (no drag movement) on a polarized part flips it 180°
+    if (wasClick && draggingObject.userData.requiresOrientation) {
+        draggingObject.rotation.y += Math.PI;
+    }
+
+    validatePositions();
+    draggingObject = null;
+}
+
+canvas.addEventListener('mousedown', (event) => {
+    if (event.button !== 0) return; // left mouse button only
+    dragPointerDown(event.clientX, event.clientY);
+});
+canvas.addEventListener('mousemove', (event) => {
+    dragPointerMove(event.clientX, event.clientY);
+});
+canvas.addEventListener('mouseup', (event) => {
+    dragPointerUp(event.clientX, event.clientY);
+});
+
+// Touch: a one-finger touch that starts on a component drags it (and, via
+// dragPointerDown, disables orbit so the two gestures don't fight). A
+// one-finger touch that starts elsewhere, or any two-finger touch, is left
+// alone so OrbitControls' own touch handling (rotate / pinch-zoom-and-pan)
+// runs normally. OrbitControls already calls preventDefault() on these
+// events itself, so the page doesn't scroll underneath either gesture.
+canvas.addEventListener('touchstart', (event) => {
+    if (event.touches.length !== 1) return;
+    const t = event.touches[0];
+    dragPointerDown(t.clientX, t.clientY);
+});
+canvas.addEventListener('touchmove', (event) => {
+    if (!draggingObject || event.touches.length !== 1) return;
+    const t = event.touches[0];
+    dragPointerMove(t.clientX, t.clientY);
+});
+canvas.addEventListener('touchend', (event) => {
+    const t = event.changedTouches[0];
+    if (t) dragPointerUp(t.clientX, t.clientY);
 });
 
 // Breadboard electrical model: which holes are the same node.
@@ -250,7 +297,7 @@ function toggleConnections() {
     if (!connectionsEnabled) hideConnectionHighlight();
 }
 
-canvas.addEventListener('mousemove', (event) => {
+function updateConnectionHighlight(clientX, clientY) {
     if (!connectionsEnabled || !currentScene) return;
 
     let breadboard = null;
@@ -260,8 +307,8 @@ canvas.addEventListener('mousemove', (event) => {
     if (!breadboard) return;
 
     const rect = canvas.getBoundingClientRect();
-    connectionMouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-    connectionMouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    connectionMouse.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    connectionMouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
 
     connectionRaycaster.setFromCamera(connectionMouse, camera);
     if (!connectionRaycaster.ray.intersectPlane(connectionPlane, connectionPoint)) {
@@ -293,6 +340,18 @@ canvas.addEventListener('mousemove', (event) => {
 
     const info = document.getElementById('connection-info');
     if (info) info.textContent = node.label;
+}
+
+canvas.addEventListener('mousemove', (event) => {
+    updateConnectionHighlight(event.clientX, event.clientY);
+});
+
+// Touch has no hover, so while "Holes" mode is on, a one-finger touch that
+// isn't dragging a component shows the connection under it instead.
+canvas.addEventListener('touchmove', (event) => {
+    if (draggingObject || event.touches.length !== 1) return;
+    const t = event.touches[0];
+    updateConnectionHighlight(t.clientX, t.clientY);
 });
 
 let currentLesson = 1;

@@ -29,6 +29,7 @@
             min-width: 0;
             width: 0;
             display: block;
+            touch-action: none;
         }
 
         .sidebar {
@@ -234,15 +235,16 @@
 
             <div class="controls">
                 <p><strong>Controls:</strong></p>
-                <p>🖱️ <strong>Drag components</strong> from the staging row into place · click a part to flip it<br>Scroll to zoom · Right-drag to pan</p>
-                <p><small>Snaps to a 0.5-unit grid, so you need the exact hole. Green outline = correct, orange = right spot but flipped, red = needs adjusting.</small></p>
+                <p>🖱️ <strong>Drag components</strong> from the staging row into place · click/tap a part to flip it<br>Desktop: scroll to zoom, right-drag to pan. Touch: one finger to orbit, pinch to zoom.</p>
+                <p><small>Snaps to a 0.5-unit grid, so you need the exact hole. Green outline = correct, orange = right spot but flipped, red = needs adjusting. The view stops auto-spinning as soon as you touch it — toggle it back on with Spin.</small></p>
             </div>
 
             <div class="action-buttons">
                 <button onclick="resetLesson()" title="Put all components back in the staging row">↺ Reset</button>
                 <button id="hint-toggle" onclick="toggleHints()" title="Show where each piece belongs">💡 Hints</button>
-                <button id="connections-toggle" onclick="toggleConnections()" title="Hover the breadboard to see which holes are electrically connected">🔌 Holes</button>
+                <button id="connections-toggle" onclick="toggleConnections()" title="Hover or tap-hold the breadboard to see which holes are electrically connected">🔌 Holes</button>
                 <button id="copy-link" onclick="copyLessonLink()" title="Copy a link to this lesson">🔗 Copy</button>
+                <button id="autorotate-toggle" class="active" onclick="toggleAutoRotate()" title="Toggle the ambient auto-rotate">🔄 Spin</button>
             </div>
 
             <div id="connection-info" class="connection-info"></div>
